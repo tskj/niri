@@ -15,7 +15,7 @@ use smithay::utils::{Buffer, Logical, Physical, Point, Rectangle, Scale, Size};
 
 use super::renderer::AsGlesFrame;
 use super::resources::Resources;
-use super::shaders::{ProgramType, Shaders};
+use super::shaders::{self, ProgramType, Shaders};
 use crate::backend::tty::{TtyFrame, TtyRenderer, TtyRendererError};
 
 /// Renders a shader with optional texture input, on the primary GPU.
@@ -428,6 +428,13 @@ impl RenderElement<GlesRenderer> for ShaderRenderElement {
                 let tint = if has_tint { 1.0f32 } else { 0.0f32 };
                 if has_debug {
                     gl.Uniform1f(shader.0.uniform_tint, tint);
+                }
+
+                if let Some(desc) = program
+                    .additional_uniforms
+                    .get(shaders::CORNER_EXPONENT_UNIFORM)
+                {
+                    gl.Uniform1f(desc.location, shaders::corner_exponent());
                 }
 
                 for uniform in &*self.additional_uniforms {

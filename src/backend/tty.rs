@@ -2016,6 +2016,14 @@ impl Tty {
         }
     }
 
+    pub fn damage_everything(&mut self) {
+        for device in self.devices.values_mut() {
+            for surface in device.surfaces.values_mut() {
+                surface.compositor.reset_buffers();
+            }
+        }
+    }
+
     pub fn toggle_debug_tint(&mut self) {
         self.debug_tint = !self.debug_tint;
 

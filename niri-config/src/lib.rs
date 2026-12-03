@@ -74,6 +74,7 @@ pub struct Config {
     pub spawn_sh_at_startup: Vec<SpawnShAtStartup>,
     pub layout: Layout,
     pub prefer_no_csd: bool,
+    pub corner_exponent: CornerExponent,
     pub cursor: Cursor,
     pub screenshot_path: ScreenshotPath,
     pub clipboard: Clipboard,
@@ -236,6 +237,11 @@ where
 
                 "prefer-no-csd" => {
                     config.borrow_mut().prefer_no_csd = Flag::decode_node(node, ctx)?.0
+                }
+
+                "corner-exponent" => {
+                    let part = knuffel::Decode::decode_node(node, ctx)?;
+                    config.borrow_mut().corner_exponent = part;
                 }
 
                 "screenshot-path" => {
@@ -832,6 +838,8 @@ mod tests {
             }
 
             screenshot-path "~/Screenshots/screenshot.png"
+
+            corner-exponent 4.5
 
             clipboard {
                 disable-primary
@@ -1473,6 +1481,11 @@ mod tests {
                 },
             },
             prefer_no_csd: true,
+            corner_exponent: CornerExponent(
+                FloatOrInt(
+                    4.5,
+                ),
+            ),
             cursor: Cursor {
                 xcursor_theme: "breeze_cursors",
                 xcursor_size: 16,

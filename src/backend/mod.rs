@@ -125,6 +125,16 @@ impl Backend {
         }
     }
 
+    /// Makes the next redraw of every output repaint the whole output.
+    pub fn damage_everything(&mut self) {
+        match self {
+            Backend::Tty(tty) => tty.damage_everything(),
+            // The winit backend always redraws everything.
+            Backend::Winit(_) => (),
+            Backend::Headless(_) => (),
+        }
+    }
+
     pub fn toggle_debug_tint(&mut self) {
         match self {
             Backend::Tty(tty) => tty.toggle_debug_tint(),

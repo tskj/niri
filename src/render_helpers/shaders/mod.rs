@@ -1,4 +1,5 @@
 use std::cell::RefCell;
+use std::sync::atomic::{AtomicU32, Ordering};
 
 use glam::Mat3;
 use smithay::backend::renderer::gles::{
@@ -9,6 +10,31 @@ use smithay::backend::renderer::gles::{
 use super::renderer::NiriRenderer;
 use super::shader_element::ShaderProgram;
 use crate::render_helpers::blur::BlurProgram;
+
+/// Name of the uniform with the superellipse exponent for rounded corners.
+///
+/// Every shader that includes `rounding_alpha.frag` has this uniform.
+pub const CORNER_EXPONENT_UNIFORM: &str = "niri_corner_exponent";
+
+// Bits of the f32 exponent; the default is 2.0, a regular circular corner.
+static CORNER_EXPONENT: AtomicU32 = AtomicU32::new(0x4000_0000);
+
+/// Returns the superellipse exponent used for all rounded corners.
+pub fn corner_exponent() -> f32 {
+    f32::from_bits(CORNER_EXPONENT.load(Ordering::Relaxed))
+}
+
+/// Sets the superellipse exponent used for all rounded corners.
+///
+/// Returns `true` if the value changed.
+pub fn set_corner_exponent(exponent: f32) -> bool {
+    let exponent = if exponent.is_finite() {
+        exponent.clamp(1., 100.)
+    } else {
+        2.
+    };
+    CORNER_EXPONENT.swap(exponent.to_bits(), Ordering::Relaxed) != exponent.to_bits()
+}
 
 pub struct Shaders {
     pub border: Option<ShaderProgram>,
@@ -54,6 +80,7 @@ impl Shaders {
                 UniformName::new("geo_size", UniformType::_2f),
                 UniformName::new("outer_radius", UniformType::_4f),
                 UniformName::new("border_width", UniformType::_1f),
+                UniformName::new(CORNER_EXPONENT_UNIFORM, UniformType::_1f),
             ],
             &[],
         )
@@ -77,6 +104,7 @@ impl Shaders {
                 UniformName::new("window_input_to_geo", UniformType::Matrix3x3),
                 UniformName::new("window_geo_size", UniformType::_2f),
                 UniformName::new("window_corner_radius", UniformType::_4f),
+                UniformName::new(CORNER_EXPONENT_UNIFORM, UniformType::_1f),
             ],
             &[],
         )
@@ -97,6 +125,7 @@ impl Shaders {
                     UniformName::new("geo_size", UniformType::_2f),
                     UniformName::new("corner_radius", UniformType::_4f),
                     UniformName::new("input_to_geo", UniformType::Matrix3x3),
+                    UniformName::new(CORNER_EXPONENT_UNIFORM, UniformType::_1f),
                 ],
             )
             .map_err(|err| {
@@ -116,6 +145,7 @@ impl Shaders {
                     UniformName::new("geo_size", UniformType::_2f),
                     UniformName::new("corner_radius", UniformType::_4f),
                     UniformName::new("input_to_geo", UniformType::Matrix3x3),
+                    UniformName::new(CORNER_EXPONENT_UNIFORM, UniformType::_1f),
                     UniformName::new("noise", UniformType::_1f),
                     UniformName::new("saturation", UniformType::_1f),
                     UniformName::new("bg_color", UniformType::_4f),
@@ -242,6 +272,7 @@ fn compile_resize_program(
             UniformName::new("niri_clamped_progress", UniformType::_1f),
             UniformName::new("niri_corner_radius", UniformType::_4f),
             UniformName::new("niri_clip_to_geometry", UniformType::_1f),
+            UniformName::new(CORNER_EXPONENT_UNIFORM, UniformType::_1f),
         ],
         &["niri_tex_prev", "niri_tex_next"],
     )

@@ -1575,6 +1575,11 @@ impl State {
             shaders_changed = true;
         }
 
+        if shaders::set_corner_exponent(config.corner_exponent.0 .0 as f32) {
+            // The exponent is a global uniform, so no render element knows that it changed.
+            self.backend.damage_everything();
+        }
+
         if config.cursor.hide_after_inactive_ms != old_config.cursor.hide_after_inactive_ms {
             cursor_inactivity_timeout_changed = true;
         }
@@ -2239,6 +2244,7 @@ impl Niri {
 
         let display_handle = display.handle();
         let config_ = config.borrow();
+        shaders::set_corner_exponent(config_.corner_exponent.0 .0 as f32);
         let config_file_output_config = config_.outputs.clone();
 
         let mut animation_clock = Clock::default();

@@ -116,6 +116,30 @@ With `prefer-no-csd` set, applications that negotiate server-side decorations th
 prefer-no-csd
 ```
 
+### `corner-exponent`
+
+Set the shape of all rounded corners that niri draws: window clipping, borders, focus rings, tab indicators, shadows of sharp-edged windows, and so on.
+
+Corners are drawn as a superellipse, `|x|^n + |y|^n = r^n`, where `r` is the corner radius and `n` is this exponent.
+The default of `2` is a regular circular arc.
+Higher values give "squircle" corners: they stay straight for longer and then turn tighter, so they look smaller than a circle of the same radius.
+Tune it together with [`geometry-corner-radius`](./Configuration:-Window-Rules.md#geometry-corner-radius), raising the radius as you raise the exponent.
+
+The value can be fractional, from 1 (a straight chamfer) to 100 (practically a square corner).
+
+Both this option and the corner radius are applied live when you save the config.
+
+```kdl
+corner-exponent 4
+
+window-rule {
+    geometry-corner-radius 20
+    clip-to-geometry true
+}
+```
+
+Blurred shadows still use circular corners, and thick borders vary slightly in width around a corner when the exponent is not 2.
+
 ### `screenshot-path`
 
 Set the path where screenshots are saved.

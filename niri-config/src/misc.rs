@@ -64,6 +64,19 @@ impl Default for ScreenshotPath {
     }
 }
 
+/// Exponent of the superellipse used for all rounded corners.
+///
+/// 2 is a regular circular arc; higher values give "squircle" corners that start curving later
+/// and turn tighter. Tune it together with `geometry-corner-radius`.
+#[derive(knuffel::Decode, Debug, Clone, Copy, PartialEq)]
+pub struct CornerExponent(#[knuffel(argument)] pub FloatOrInt<1, 100>);
+
+impl Default for CornerExponent {
+    fn default() -> Self {
+        Self(FloatOrInt(2.))
+    }
+}
+
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct HotkeyOverlay {
     pub skip_at_startup: bool,
