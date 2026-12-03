@@ -1,0 +1,77 @@
+# niri 26.04 with superellipse rounded corners (`corner-exponent` config option).
+# Builds the `superellipse` branch of https://github.com/tskj/niri.
+# Based on the official Arch package; replaces it (provides/conflicts niri), so
+# a normal system upgrade will not overwrite it.
+#
+# Build and install:  cd pkg && makepkg -si
+
+pkgname=niri-superellipse
+_name=niri
+pkgver=26.04
+pkgrel=1
+pkgdesc="A scrollable-tiling Wayland compositor (with superellipse corners)"
+arch=(x86_64)
+url="https://github.com/tskj/niri"
+license=(GPL-3.0-or-later)
+depends=(
+  cairo
+  glib2
+  glibc
+  libdisplay-info
+  libgcc
+  libinput
+  libpipewire
+  libxkbcommon
+  mesa
+  pango
+  pixman
+  seatd
+  systemd-libs
+  xdg-desktop-portal-impl
+)
+makedepends=(
+  clang
+  git
+  rust
+)
+optdepends=(
+  'bash: for niri-session script'
+  'xwayland-satellite: for running X11 apps in XWayland'
+  'xdg-desktop-portal-gtk: a suggested XDG desktop portal'
+  'xdg-desktop-portal-gnome: a XDG desktop portal required for screencasting'
+)
+provides=("niri=$pkgver" wayland-compositor)
+conflicts=(niri)
+source=("$_name::git+https://github.com/tskj/niri.git#branch=superellipse")
+sha512sums=('SKIP')
+
+prepare() {
+  cd $_name
+  cargo fetch --locked --target "$(rustc --print host-tuple)"
+}
+
+build() {
+  cd $_name
+  export NIRI_BUILD_COMMIT="superellipse"
+  CFLAGS+=(' -ffat-lto-objects')
+  cargo build --frozen --release --features default
+
+  # generate shell completions
+  for shell in bash fish zsh; do
+    cargo run --frozen --release --bin niri -- \
+      completions "$shell" > "$shell-completions"
+  done
+}
+
+package() {
+  cd $_name
+  install -vDm 755 {target/release/$_name,resources/$_name-session} -t "$pkgdir/usr/bin/"
+  install -vDm 644 resources/$_name{.service,-shutdown.target} -t "$pkgdir/usr/lib/systemd/user/"
+  install -vDm 644 resources/$_name.desktop -t "$pkgdir/usr/share/wayland-sessions/"
+  install -vDm 644 resources/$_name-portals.conf -t "$pkgdir/usr/share/xdg-desktop-portal/"
+  install -vDm 644 resources/default-config.kdl README.md -t "$pkgdir/usr/share/doc/$_name/"
+  # shell auto-completions
+  install -vDm 644 bash-completions "$pkgdir/usr/share/bash-completion/completions/niri"
+  install -vDm 644 fish-completions "$pkgdir/usr/share/fish/vendor_completions.d/niri.fish"
+  install -vDm 644 zsh-completions "$pkgdir/usr/share/zsh/site-functions/_niri"
+}
